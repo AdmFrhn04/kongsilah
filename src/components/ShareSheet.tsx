@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { Eye, Link2, MessageCircle, Share2 } from 'lucide-react'
 import { useT } from '../i18n'
 import { computeBreakdown } from '../lib/money'
 import { shareUrl, sharePath } from '../lib/link'
@@ -16,7 +17,7 @@ export function ShareSheet({ split, open, onClose }: { split: Split; open: boole
       <p className="hint mb-5">{t('share.body')}</p>
       <div className="flex flex-col gap-3">
         <a href={waLink(undefined, msg)} target="_blank" rel="noreferrer" className={btnClass('wa', true)}>
-          <span aria-hidden>💬</span> {t('share.wa')}
+          <MessageCircle size={20} /> {t('share.wa')}
         </a>
         <Button
           variant="secondary"
@@ -25,15 +26,15 @@ export function ShareSheet({ split, open, onClose }: { split: Split; open: boole
             if (await copyText(url)) toast(t('share.copied'))
           }}
         >
-          🔗 {t('share.copy')}
+          <Link2 size={20} /> {t('share.copy')}
         </Button>
         {canShare && (
           <Button variant="secondary" block onClick={() => navigator.share({ title: split.title, text: msg }).catch(() => {})}>
-            📤 {t('share.more')}
+            <Share2 size={20} /> {t('share.more')}
           </Button>
         )}
         <Link to={sharePath(split).slice(1)} className="mt-1 text-center text-sm font-semibold text-muted underline underline-offset-4" onClick={onClose}>
-          👀 {t('share.preview')}
+          <Eye size={16} className="mr-1 inline" /> {t('share.preview')}
         </Link>
       </div>
     </Sheet>

@@ -1,9 +1,12 @@
 import { Link } from 'react-router-dom'
 import { useT } from '../i18n'
 import { fmtRM } from '../lib/money'
-import { splitStatus } from '../lib/status'
-import { useStore, type SavedSplit } from '../lib/store'
-import { CatBadge, Empty, LinkButton, ProgressBar } from '../components/ui'
+import { isOverdue, splitStatus } from '../lib/status'
+import { store, useStore, type SavedSplit } from '../lib/store'
+import { buildDemo } from '../lib/demo'
+import { Button, CatBadge, Empty, LinkButton, ProgressBar } from '../components/ui'
+import { GroupIcon } from '../components/Icon'
+import { CalendarClock, Check, FlaskConical, Plus, ReceiptText } from 'lucide-react'
 import { formatDate } from '../lib/dates'
 
 function SplitRow({ s }: { s: SavedSplit }) {
@@ -19,11 +22,16 @@ function SplitRow({ s }: { s: SavedSplit }) {
         </div>
         <div className="mt-0.5 flex items-center justify-between gap-2 text-sm text-muted">
           <span>{formatDate(s.split.date, lang)}</span>
-          <span className={st.done ? 'font-semibold text-pandan' : ''}>
-            {st.done ? '✓ ' : ''}
+          <span className={`inline-flex items-center gap-1 ${st.done ? 'font-semibold text-pandan' : ''}`}>
+            {st.done && <Check size={14} strokeWidth={3} />}
             {t('home.paidOf', { paid: st.paidCount, total: st.debtors })}
           </span>
         </div>
+        {!st.done && isOverdue(s.split.dueDate) && (
+          <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-sambal/10 px-2 py-0.5 text-xs font-bold text-sambal">
+            <CalendarClock size={13} /> {t('due.overdue')}
+          </span>
+        )}
         {!st.done && (
           <div className="mt-2">
             <ProgressBar value={st.debtors ? st.paidCount / st.debtors : 0} />
@@ -37,6 +45,8 @@ function SplitRow({ s }: { s: SavedSplit }) {
 export function Home() {
   const { profile, splits, groups } = useStore()
   const { t } = useT()
+  const hasDemo = splits.some((s) => s.demo) || groups.some((g) => g.demo)
+  const loadDemo = () => store.loadDemo(buildDemo(profile.name || t('demo.me')))
   const statuses = splits.map((s) => ({ s, st: splitStatus(s) }))
   const active = statuses.filter((x) => !x.st.done)
   const done = statuses.filter((x) => x.st.done)
@@ -48,11 +58,21 @@ export function Home() {
       <header className="mb-5">
         <p className="text-sm font-semibold text-muted">{t('app.tagline')}</p>
         <h1 className="mt-1 text-[28px] font-extrabold leading-tight tracking-tight">
-          {profile.name ? t('home.hi', { name: profile.name.split(' ')[0] }) : t('home.hiAnon')} 👋
+          {profile.name ? t('home.hi', { name: profile.name.split(' ')[0] }) : t('home.hiAnon')}
         </h1>
       </header>
 
-      {!profile.name && (
+      {hasDemo && (
+        <div className="mb-5 flex items-center gap-3 rounded-2xl border-2 border-dashed border-ink/30 p-3.5">
+          <FlaskConical size={22} className="shrink-0" />
+          <p className="flex-1 text-sm font-semibold">{t('demo.banner')}</p>
+          <button type="button" onClick={() => store.clearDemo()} className="shrink-0 rounded-lg border border-line bg-paper px-3 py-2 text-sm font-bold hover:border-ink">
+            {t('demo.clear')}
+          </button>
+        </div>
+      )}
+
+      {!profile.name && !hasDemo && (
         <div className="mb-5 rounded-2xl bg-kunyit/30 p-4">
           <h2 className="font-extrabold">{t('home.setup.title')}</h2>
           <p className="mt-1 text-sm">{t('home.setup.body')}</p>
@@ -78,12 +98,12 @@ export function Home() {
               to={`/groups/${g.id}?session=1`}
               className="flex min-w-[220px] items-center gap-3 rounded-2xl border border-line bg-paper p-3.5 hover:border-ink"
             >
-              <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#D6F0E2] text-xl dark:bg-[#1d4434]" aria-hidden>
-                {g.emoji}
+              <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#D6F0E2] text-[#14653F] dark:bg-[#1d4434] dark:text-[#8BE0B4]" aria-hidden>
+                <GroupIcon icon={g.emoji} />
               </span>
               <span className="min-w-0">
                 <span className="block truncate font-bold">{g.name}</span>
-                <span className="text-sm font-semibold text-pandan">+ {t('home.session')}</span>
+                <span className="inline-flex items-center gap-0.5 text-sm font-semibold text-pandan"><Plus size={14} strokeWidth={3} /> {t('home.session')}</span>
               </span>
             </Link>
           ))}
@@ -91,7 +111,19 @@ export function Home() {
       )}
 
       {splits.length === 0 ? (
-        <Empty emoji="🧾" title={t('home.empty.title')} body={t('home.empty.body')} action={<LinkButton to="/new">{t('home.empty.cta')}</LinkButton>} />
+        <Empty
+          icon={ReceiptText}
+          title={t('home.empty.title')}
+          body={t('home.empty.body')}
+          action={
+            <div className="flex flex-wrap gap-2">
+              <LinkButton to="/new">{t('home.empty.cta')}</LinkButton>
+              <Button variant="secondary" onClick={loadDemo}>
+                <FlaskConical size={18} /> {t('demo.load')}
+              </Button>
+            </div>
+          }
+        />
       ) : (
         <>
           {active.length > 0 && (

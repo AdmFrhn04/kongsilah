@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import { Camera, Download, FlaskConical, Upload } from 'lucide-react'
+import { buildDemo } from '../lib/demo'
 import { useT } from '../i18n'
 import { decodeQrFile, isEmvQr } from '../lib/duitnow'
 import { store, useStore } from '../lib/store'
@@ -6,7 +8,8 @@ import { Button, Toggle, TopBar, toast } from '../components/ui'
 import { QR } from '../components/QR'
 
 export function Settings() {
-  const { profile, storageWarning } = useStore()
+  const { profile, storageWarning, splits, groups } = useStore()
+  const hasDemo = splits.some((s) => s.demo) || groups.some((g) => g.demo)
   const { t } = useT()
   const [name, setName] = useState(profile.name)
   const [phone, setPhone] = useState(profile.phone ?? '')
@@ -78,7 +81,7 @@ export function Settings() {
           <input ref={qrRef} type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && onQr(e.target.files[0])} />
           <div className="mt-3 flex gap-2">
             <Button variant="secondary" className="flex-1" onClick={() => qrRef.current?.click()}>
-              📷 {profile.qr ? t('settings.qrReplace') : t('settings.qrUpload')}
+              <Camera size={18} /> {profile.qr ? t('settings.qrReplace') : t('settings.qrUpload')}
             </Button>
             {profile.qr && (
               <Button
@@ -115,7 +118,7 @@ export function Settings() {
         <p className="hint mb-3">{t('settings.dataHint')}</p>
         <div className="flex flex-col gap-2">
           <Button variant="secondary" onClick={exportBackup}>
-            ⬇️ {t('settings.export')}
+            <Download size={18} /> {t('settings.export')}
           </Button>
           <input
             ref={importRef}
@@ -130,8 +133,19 @@ export function Settings() {
             }}
           />
           <Button variant="secondary" onClick={() => importRef.current?.click()}>
-            ⬆️ {t('settings.import')}
+            <Upload size={18} /> {t('settings.import')}
           </Button>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              if (hasDemo) store.clearDemo()
+              else store.loadDemo(buildDemo(profile.name || t('demo.me')))
+              toast(hasDemo ? t('demo.cleared') : t('demo.loaded'))
+            }}
+          >
+            <FlaskConical size={18} /> {hasDemo ? t('demo.clear') : t('demo.load')}
+          </Button>
+          <p className="hint">{t('demo.hint')}</p>
         </div>
       </section>
 

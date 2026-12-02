@@ -59,3 +59,24 @@ describe('store', () => {
     expect(st.get().splits[0].split.title).toBe('Makan malam')
   })
 })
+
+import { buildDemo } from './demo'
+import { computeBreakdown, validateSplit } from './money'
+
+describe('demo data', () => {
+  it('loads, is valid, and clears without touching real data', () => {
+    const st = createStore(memStorage())
+    st.upsertSplit(split)
+    const demo = buildDemo('Saya', new Date('2026-12-03T12:00:00').getTime())
+    for (const s of demo.splits) expect(validateSplit(s.split)).toEqual([])
+    for (const s of demo.splits) expect(computeBreakdown(s.split).totalSen).toBeGreaterThan(0)
+    st.loadDemo(demo)
+    expect(st.hasDemo()).toBe(true)
+    expect(st.get().splits.length).toBe(demo.splits.length + 1)
+    st.loadDemo(demo) // loading twice does not duplicate
+    expect(st.get().splits.length).toBe(demo.splits.length + 1)
+    st.clearDemo()
+    expect(st.hasDemo()).toBe(false)
+    expect(st.get().splits.map((s) => s.split.id)).toEqual(['s1'])
+  })
+})

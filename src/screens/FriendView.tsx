@@ -8,7 +8,10 @@ import { withAmount } from '../lib/duitnow'
 import { store, useStore } from '../lib/store'
 import { paidMessage, waLink } from '../lib/whatsapp'
 import { formatDate } from '../lib/dates'
-import { Avatar, Button, CAT_EMOJI, copyText, toast } from '../components/ui'
+import { Avatar, Button, copyText, toast } from '../components/ui'
+import { CAT_STYLE, CatIcon } from '../components/Icon'
+import { CalendarClock, Copy, CreditCard, Download, Landmark, PartyPopper, ReceiptText } from 'lucide-react'
+import { isOverdue } from '../lib/status'
 import { Receipt, Row, Rule } from '../components/Receipt'
 import { useQrDataUrl, QR } from '../components/QR'
 
@@ -53,9 +56,9 @@ export function FriendView() {
   if (!split) {
     return (
       <div className="mx-auto max-w-[480px] px-4 pt-16">
-        <div className="text-5xl" aria-hidden>
-          🧾
-        </div>
+        <span className="grid h-16 w-16 place-items-center rounded-2xl bg-paper" aria-hidden>
+          <ReceiptText size={34} />
+        </span>
         <h1 className="mt-4 text-2xl font-extrabold">{t('friend.broken.title')}</h1>
         <p className="hint mt-2">{t('friend.broken.body')}</p>
       </div>
@@ -88,7 +91,9 @@ export function FriendView() {
   return (
     <div className="mx-auto min-h-screen max-w-[480px] px-4 pb-16 pt-5">
       <div className="mb-5 flex items-center justify-between">
-        <span className="text-sm font-extrabold tracking-tight">🧾 KongsiLah</span>
+        <span className="inline-flex items-center gap-1.5 text-sm font-extrabold tracking-tight">
+          <ReceiptText size={18} /> KongsiLah
+        </span>
         <LangToggle />
       </div>
 
@@ -103,12 +108,20 @@ export function FriendView() {
 
       <header className="mb-5">
         <p className="text-sm font-semibold text-muted">{t('friend.paidFor', { payer: split.payerName })}</p>
-        <h1 className="mt-1 text-[26px] font-extrabold leading-tight tracking-tight">
-          {CAT_EMOJI[split.category]} {split.title}
-        </h1>
-        <p className="mt-1 text-sm text-muted">
+        <div className="mt-2 flex items-center gap-3">
+          <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl ${CAT_STYLE[split.category]}`}>
+            <CatIcon category={split.category} size={24} />
+          </span>
+          <h1 className="text-[26px] font-extrabold leading-tight tracking-tight">{split.title}</h1>
+        </div>
+        <p className="mt-2 text-sm text-muted">
           {formatDate(split.date, lang)} — {fmtRM(b.totalSen)}
         </p>
+        {split.dueDate && (
+          <p className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold ${isOverdue(split.dueDate) ? 'bg-sambal/10 text-sambal' : 'bg-kunyit/25 text-[#7A5B00] dark:text-kunyit'}`}>
+            <CalendarClock size={15} /> {t('due.payBy', { date: formatDate(split.dueDate, lang) })}
+          </p>
+        )}
       </header>
 
       {!person && (
@@ -129,7 +142,13 @@ export function FriendView() {
                   <Avatar name={p.name} size={40} />
                   <span className="min-w-0">
                     <span className="block truncate">{p.name}</span>
-                    <span className="block text-xs font-semibold text-muted">{isPayer ? `💳 ${t('friend.isPayer')}` : fmtRM(b.perPerson[p.id]?.totalSen ?? 0)}</span>
+                    <span className="block text-xs font-semibold text-muted">{isPayer ? (
+                        <span className="inline-flex items-center gap-1">
+                          <CreditCard size={12} /> {t('friend.isPayer')}
+                        </span>
+                      ) : (
+                        fmtRM(b.perPerson[p.id]?.totalSen ?? 0)
+                      )}</span>
                   </span>
                 </button>
               )
@@ -163,9 +182,9 @@ export function FriendView() {
 
           {tapped ? (
             <section className="section mb-5 text-center">
-              <div className="text-5xl" aria-hidden>
-                🎉
-              </div>
+              <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-pandan/15 text-pandan" aria-hidden>
+                <PartyPopper size={32} />
+              </span>
               <h2 className="mt-2 text-xl font-extrabold">{t('friend.thanks', { name: person.name })}</h2>
               <p className="hint mt-1">{t('friend.thanksBody', { payer: split.payerName })}</p>
               <a href={waLink(split.payerPhone, paidMessage(split, person, amt, lang, appBase()))} target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm font-bold underline underline-offset-4">
@@ -187,11 +206,13 @@ export function FriendView() {
               )}
               <div className="mt-4 flex flex-col gap-2">
                 <Button variant="secondary" block onClick={async () => (await copyText(senToPlain(amt))) && toast(t('friend.copied'))}>
-                  📋 {t('friend.copyAmt')} ({fmtRM(amt)})
+                  <Copy size={18} /> {t('friend.copyAmt')} ({fmtRM(amt)})
                 </Button>
                 {split.payerBank && (
                   <div className="flex items-center gap-2 rounded-xl border border-line px-4 py-2">
-                    <span className="flex-1 text-sm font-semibold">🏦 {split.payerBank}</span>
+                    <span className="inline-flex flex-1 items-center gap-2 text-sm font-semibold">
+                      <Landmark size={16} /> {split.payerBank}
+                    </span>
                     <button type="button" className="rounded-lg px-2 py-1.5 text-sm font-bold underline underline-offset-4" onClick={async () => (await copyText(split.payerBank!.replace(/[^\d]/g, '') || split.payerBank!)) && toast(t('friend.copied'))}>
                       {t('friend.copyBank')}
                     </button>
@@ -237,7 +258,7 @@ function PayQr({ text, hint, saveLabel, fileName }: { text: string; hint: string
       <p className="hint mt-3 text-center">{hint}</p>
       {url && (
         <a href={url} download={fileName} className="mt-2 block text-center text-sm font-bold underline underline-offset-4">
-          ⬇️ {saveLabel}
+          <Download size={15} className="mr-1 inline" /> {saveLabel}
         </a>
       )}
     </div>

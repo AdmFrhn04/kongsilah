@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import confetti from 'canvas-confetti'
+import { Check, HelpCircle } from 'lucide-react'
 import { useT } from '../i18n'
 import { store } from '../lib/store'
 import { LinkButton } from '../components/ui'
@@ -26,7 +27,7 @@ export function Confirm() {
   return (
     <div className="mx-auto flex min-h-screen max-w-[480px] flex-col items-start justify-center gap-4 px-6">
       <div className={`grid h-20 w-20 place-items-center rounded-full text-4xl ${result === 'not-found' ? 'bg-line' : 'bg-pandan text-white'}`} aria-hidden>
-        {result === 'not-found' ? '?' : '✓'}
+        {result === 'not-found' ? <HelpCircle size={40} /> : <Check size={40} strokeWidth={3} />}
       </div>
       <h1 className="text-2xl font-extrabold leading-tight">
         {result === 'ok' ? t('confirm.ok', { name }) : result === 'already' ? t('confirm.already', { name }) : t('confirm.notFound')}

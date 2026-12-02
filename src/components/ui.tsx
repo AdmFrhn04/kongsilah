@@ -1,6 +1,8 @@
 import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { ChevronLeft, type LucideIcon } from 'lucide-react'
 import type { Category } from '../lib/types'
+import { CAT_STYLE, CatIcon } from './Icon'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'wa'
 
@@ -27,29 +29,11 @@ export function Button({
   return <button className={btnClass(variant, block, className)} {...rest} />
 }
 
-export const CAT_EMOJI: Record<Category, string> = {
-  food: '🍜',
-  court: '🏸',
-  shopping: '🛍️',
-  trip: '✈️',
-  bills: '💡',
-  other: '✨',
-}
-
-export const CAT_TINT: Record<Category, string> = {
-  food: 'bg-[#FFE7C2] dark:bg-[#4a3a1c]',
-  court: 'bg-[#D6F0E2] dark:bg-[#1d4434]',
-  shopping: 'bg-[#F7DCEB] dark:bg-[#4a2338]',
-  trip: 'bg-[#DCE8FB] dark:bg-[#22355a]',
-  bills: 'bg-[#FFF3B8] dark:bg-[#4a4319]',
-  other: 'bg-[#E9E3FA] dark:bg-[#352c55]',
-}
-
 export function CatBadge({ category, size = 'md' }: { category: Category; size?: 'md' | 'lg' }) {
-  const s = size === 'lg' ? 'h-14 w-14 text-3xl rounded-2xl' : 'h-11 w-11 text-xl rounded-xl'
+  const s = size === 'lg' ? 'h-14 w-14 rounded-2xl' : 'h-11 w-11 rounded-xl'
   return (
-    <span aria-hidden className={`grid shrink-0 place-items-center ${s} ${CAT_TINT[category]}`}>
-      {CAT_EMOJI[category]}
+    <span aria-hidden className={`grid shrink-0 place-items-center ${s} ${CAT_STYLE[category]}`}>
+      <CatIcon category={category} size={size === 'lg' ? 28 : 22} />
     </span>
   )
 }
@@ -79,9 +63,9 @@ export function TopBar({ title, back, right }: { title: string; back?: string | 
         <button
           onClick={() => (back === true ? nav(-1) : nav(back))}
           aria-label="Back"
-          className="-ml-2 grid h-11 w-11 place-items-center rounded-full text-2xl hover:bg-ink/5"
+          className="-ml-2 grid h-11 w-11 place-items-center rounded-full hover:bg-ink/5"
         >
-          ‹
+          <ChevronLeft size={26} />
         </button>
       )}
       <h1 className="flex-1 truncate text-xl font-extrabold tracking-tight">{title}</h1>
@@ -134,11 +118,11 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   )
 }
 
-export function Empty({ emoji, title, body, action }: { emoji: string; title: string; body: string; action?: ReactNode }) {
+export function Empty({ icon: I, title, body, action }: { icon: LucideIcon; title: string; body: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-start gap-3 rounded-2xl border-2 border-dashed border-line p-6">
-      <span className="text-4xl" aria-hidden>
-        {emoji}
+      <span className="grid h-14 w-14 place-items-center rounded-2xl bg-paper text-ink" aria-hidden>
+        <I size={28} />
       </span>
       <h2 className="text-lg font-extrabold">{title}</h2>
       <p className="hint max-w-[36ch]">{body}</p>

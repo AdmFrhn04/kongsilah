@@ -1,14 +1,28 @@
 import { useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useT } from '../i18n'
-import { computeBreakdown, fmtRM, validateSplit } from '../lib/money'
+import { computeBreakdown, fmtRM, percentTotal, validateSplit } from '../lib/money'
 import { parseReceipt } from '../lib/receipt'
 import { store, uid, useStore, type Profile } from '../lib/store'
 import { formatDate, todayISO } from '../lib/dates'
 import { CATEGORIES, type Category, type Item, type Person, type Split, type SplitMode } from '../lib/types'
-import { Avatar, Button, CAT_EMOJI, CAT_TINT, Chip, TopBar, toast } from '../components/ui'
+import { Avatar, Button, Chip, TopBar, toast } from '../components/ui'
+import { CAT_STYLE, CatIcon } from '../components/Icon'
+import { Camera, Check, CreditCard, Plus, X } from 'lucide-react'
 import { MoneyInput } from '../components/MoneyInput'
 import { Receipt, Row, Rule } from '../components/Receipt'
+
+function addDays(iso: string, n: number): string {
+  const d = new Date(iso + 'T00:00:00')
+  d.setDate(d.getDate() + n)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** Equal percentages that add up to exactly 100 (2 decimals). */
+function evenPercents(ids: string[]): Record<string, number> {
+  const parts = ids.length ? Array.from({ length: ids.length }, (_, i) => Math.floor(10000 / ids.length) + (i < 10000 % ids.length ? 1 : 0)) : []
+  return Object.fromEntries(ids.map((id, i) => [id, parts[i] / 100]))
+}
 
 const STEPS = ['new.step.what', 'new.step.who', 'new.step.amount', 'new.step.review'] as const
 
@@ -177,12 +191,10 @@ export function NewSplit() {
                   aria-pressed={s.category === c}
                   onClick={() => set({ category: c })}
                   className={`flex flex-col items-center gap-1 rounded-2xl border-2 py-3 font-bold transition ${
-                    s.category === c ? `border-ink ${CAT_TINT[c]}` : 'border-transparent bg-paper'
+                    s.category === c ? `border-ink ${CAT_STYLE[c]}` : 'border-transparent bg-paper'
                   }`}
                 >
-                  <span className="text-2xl" aria-hidden>
-                    {CAT_EMOJI[c]}
-                  </span>
+                  <CatIcon category={c} size={26} />
                   <span className="text-sm">{t('cat.' + c)}</span>
                 </button>
               ))}
@@ -201,6 +213,22 @@ export function NewSplit() {
               </label>
               <input id="date" type="date" className="field" value={s.date} onChange={(e) => set({ date: e.target.value || todayISO() })} />
             </div>
+            <div>
+              <label className="label" htmlFor="due">
+                {t('due.label')}
+              </label>
+              <input id="due" type="date" className="field" min={s.date} value={s.dueDate ?? ''} onChange={(e) => set({ dueDate: e.target.value || undefined })} />
+            </div>
+          </div>
+          <div className="-mt-3 flex flex-wrap gap-2">
+            {[1, 3, 7].map((d) => {
+              const v = addDays(s.date, d)
+              return (
+                <Chip key={d} active={s.dueDate === v} className="min-h-[34px] text-xs" onClick={() => set({ dueDate: s.dueDate === v ? undefined : v })}>
+                  {t('due.inDays', { n: d })}
+                </Chip>
+              )
+            })}
           </div>
           <div>
             <label className="label" htmlFor="note">
@@ -237,7 +265,7 @@ export function NewSplit() {
                   </span>
                   {p.id !== s.payerId && (
                     <button type="button" onClick={() => removePerson(p.id)} aria-label={`${t('common.remove')} ${p.name}`} className="grid h-10 w-10 place-items-center rounded-full text-xl text-muted hover:bg-ink/5">
-                      ×
+                      <X size={20} />
                     </button>
                   )}
                 </li>
@@ -261,7 +289,7 @@ export function NewSplit() {
             <div className="flex flex-wrap gap-2">
               {s.people.map((p) => (
                 <Chip key={p.id} active={s.payerId === p.id} onClick={() => set({ payerId: p.id })}>
-                  💳 {p.name}
+                  <CreditCard size={16} /> {p.name}
                 </Chip>
               ))}
             </div>
@@ -281,12 +309,18 @@ export function NewSplit() {
           <div>
             <span className="label">{t('new.mode')}</span>
             <div className="grid grid-cols-2 gap-2">
-              {(['equal', 'items', 'exact', 'shares'] as SplitMode[]).map((m) => (
+              {(['equal', 'percent', 'items', 'exact', 'shares'] as SplitMode[]).map((m) => (
                 <button
                   key={m}
                   type="button"
                   aria-pressed={s.mode === m}
-                  onClick={() => set({ mode: m, items: m === 'items' && s.items.length === 0 ? [addItem()] : s.items })}
+                  onClick={() =>
+                    set({
+                      mode: m,
+                      items: m === 'items' && s.items.length === 0 ? [addItem()] : s.items,
+                      percent: m === 'percent' && !s.percent ? evenPercents(s.people.map((p) => p.id)) : s.percent,
+                    })
+                  }
                   className={`rounded-2xl border-2 p-3 text-left transition ${s.mode === m ? 'border-ink bg-paper' : 'border-transparent bg-paper/60'}`}
                 >
                   <span className="block font-bold">{t('mode.' + m)}</span>
@@ -296,12 +330,47 @@ export function NewSplit() {
             </div>
           </div>
 
-          {(s.mode === 'equal' || s.mode === 'shares') && (
+          {(s.mode === 'equal' || s.mode === 'shares' || s.mode === 'percent') && (
             <div>
               <label className="label" htmlFor="amt">
                 {t('new.amount')}
               </label>
               <MoneyInput id="amt" big label={t('new.amount')} value={s.amountSen} onChange={(v) => set({ amountSen: v })} />
+            </div>
+          )}
+
+          {s.mode === 'percent' && (
+            <div className="flex flex-col gap-2">
+              <ul className="flex flex-col gap-2">
+                {s.people.map((p) => (
+                  <li key={p.id} className="flex items-center gap-3 rounded-xl bg-paper px-3 py-2">
+                    <Avatar name={p.name} />
+                    <span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span>
+                    <div className="relative w-24">
+                      <input
+                        aria-label={`${p.name} %`}
+                        inputMode="decimal"
+                        className="field pr-8 text-right font-mono tabular-nums"
+                        value={s.percent?.[p.id] ?? 0}
+                        onChange={(e) => {
+                          const v = Math.min(100, Math.max(0, Number(e.target.value.replace(/[^\d.]/g, '')) || 0))
+                          set({ percent: { ...(s.percent ?? {}), [p.id]: v } })
+                        }}
+                      />
+                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-bold text-muted">%</span>
+                    </div>
+                    <span className="w-20 text-right font-mono text-sm tabular-nums text-muted">{fmtRM(b.perPerson[p.id]?.baseSen ?? 0)}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex items-center justify-between px-1">
+                <span className={`text-sm font-bold ${Math.abs(percentTotal(final) - 100) > 0.01 ? 'text-sambal' : 'text-pandan'}`}>
+                  {t('pct.total', { n: Math.round(percentTotal(final) * 100) / 100 })}
+                </span>
+                <button type="button" className="text-sm font-bold underline underline-offset-4" onClick={() => set({ percent: evenPercents(s.people.map((p) => p.id)) })}>
+                  {t('pct.even')}
+                </button>
+              </div>
             </div>
           )}
 
@@ -345,7 +414,7 @@ export function NewSplit() {
                 <span className="label mb-0">{t('new.items')}</span>
                 <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => e.target.files?.[0] && runScan(e.target.files[0])} />
                 <Button type="button" variant="secondary" className="min-h-[40px] text-sm" disabled={!!scan} onClick={() => fileRef.current?.click()}>
-                  📷 {scan ? t('new.scanning', { p: scan.p }) : t('new.scan')}
+                  <Camera size={18} /> {scan ? t('new.scanning', { p: scan.p }) : t('new.scan')}
                 </Button>
               </div>
               {s.items.map((it) => {
@@ -356,7 +425,7 @@ export function NewSplit() {
                       <input className="field" aria-label={t('new.itemName')} placeholder={t('new.itemName')} value={it.name} maxLength={40} onChange={(e) => updateItem(it.id, { name: e.target.value })} />
                       <MoneyInput className="w-32 shrink-0" label={t('new.itemPrice')} value={it.priceSen} onChange={(v) => updateItem(it.id, { priceSen: v })} />
                       <button type="button" aria-label={t('common.remove')} className="grid w-10 shrink-0 place-items-center rounded-full text-xl text-muted hover:bg-ink/5" onClick={() => set({ items: s.items.filter((x) => x.id !== it.id) })}>
-                        ×
+                        <X size={20} />
                       </button>
                     </div>
                     <div className="mt-2 flex flex-wrap gap-1.5">
@@ -367,7 +436,7 @@ export function NewSplit() {
                         const on = it.sharedBy.includes(p.id)
                         return (
                           <Chip key={p.id} active={on && !all} className="min-h-[34px] text-xs" onClick={() => updateItem(it.id, { sharedBy: on ? it.sharedBy.filter((x) => x !== p.id) : [...it.sharedBy, p.id] })}>
-                            {on && all ? '✓ ' : ''}
+                            {on && all && <Check size={12} strokeWidth={3} />}
                             {p.name}
                           </Chip>
                         )
@@ -377,7 +446,7 @@ export function NewSplit() {
                 )
               })}
               <Button type="button" variant="ghost" className="border-2 border-dashed border-line" onClick={() => set({ items: [...s.items, addItem()] })}>
-                + {t('new.addItem')}
+                <Plus size={18} /> {t('new.addItem')}
               </Button>
             </div>
           )}
@@ -415,16 +484,17 @@ export function NewSplit() {
       {step === 3 && (
         <Receipt>
           <div className="text-center">
-            <div className="text-3xl" aria-hidden>
-              {CAT_EMOJI[final.category]}
+            <div className={`mx-auto grid h-12 w-12 place-items-center rounded-xl ${CAT_STYLE[final.category]}`}>
+              <CatIcon category={final.category} size={24} />
             </div>
             <div className="mt-1 font-sans text-lg font-extrabold">{final.title}</div>
             <div className="text-sm text-muted">{formatDate(final.date, lang)}</div>
-            <div className="text-sm text-muted">💳 {final.payerName}</div>
+            <div className="text-sm text-muted">{t('detail.payer')}: {final.payerName}</div>
+            {final.dueDate && <div className="text-sm font-bold text-sambal">{t('due.payBy', { date: formatDate(final.dueDate, lang) })}</div>}
           </div>
           <Rule />
           {final.people.map((p) => (
-            <Row key={p.id} left={p.name + (p.id === final.payerId ? ' 💳' : '')} right={fmtRM(b.perPerson[p.id]?.totalSen ?? 0)} />
+            <Row key={p.id} left={p.name + (p.id === final.payerId ? ` (${t('detail.payer').toLowerCase()})` : '')} right={fmtRM(b.perPerson[p.id]?.totalSen ?? 0)} />
           ))}
           <Rule />
           <Row muted left={t('new.subtotal')} right={fmtRM(b.subtotalSen)} />

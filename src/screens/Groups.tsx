@@ -9,8 +9,9 @@ import { todayISO, formatDate } from '../lib/dates'
 import type { Split } from '../lib/types'
 import { Avatar, Button, CatBadge, Chip, Empty, LinkButton, Sheet, Toggle, TopBar } from '../components/ui'
 import { MoneyInput } from '../components/MoneyInput'
+import { GROUP_ICONS, GroupIcon, groupIconKey } from '../components/Icon'
+import { Check, Pencil, Plus, SearchX, Users, X } from 'lucide-react'
 
-const EMOJIS = ['🏸', '⚽', '🍜', '🏠', '🎓', '✈️', '🎮', '☕', '🏀', '💼']
 
 function GroupEditor({ group, open, onClose, onSaved }: { group?: Group; open: boolean; onClose: () => void; onSaved: (g: Group) => void }) {
   const { t } = useT()
@@ -20,7 +21,7 @@ function GroupEditor({ group, open, onClose, onSaved }: { group?: Group; open: b
       group ?? {
         id: uid(8),
         name: '',
-        emoji: '🏸',
+        emoji: 'court',
         members: profile.name ? [{ id: uid(6), name: profile.name }] : [],
       },
   )
@@ -47,9 +48,9 @@ function GroupEditor({ group, open, onClose, onSaved }: { group?: Group; open: b
         <div>
           <span className="label">{t('groups.emoji')}</span>
           <div className="flex flex-wrap gap-2">
-            {EMOJIS.map((e) => (
-              <button key={e} type="button" aria-pressed={g.emoji === e} onClick={() => setG({ ...g, emoji: e })} className={`grid h-11 w-11 place-items-center rounded-xl border-2 text-xl ${g.emoji === e ? 'border-ink bg-paper' : 'border-transparent bg-paper/60'}`}>
-                {e}
+            {Object.keys(GROUP_ICONS).map((e) => (
+              <button key={e} type="button" aria-label={e} aria-pressed={groupIconKey(g.emoji) === e} onClick={() => setG({ ...g, emoji: e })} className={`grid h-11 w-11 place-items-center rounded-xl border-2 ${groupIconKey(g.emoji) === e ? 'border-ink bg-paper' : 'border-transparent bg-paper/60'}`}>
+                <GroupIcon icon={e} />
               </button>
             ))}
           </div>
@@ -64,7 +65,7 @@ function GroupEditor({ group, open, onClose, onSaved }: { group?: Group; open: b
                 <Avatar name={m.name} size={28} />
                 {m.name}
                 <button type="button" aria-label={`${t('common.remove')} ${m.name}`} className="grid h-7 w-7 place-items-center rounded-full text-muted hover:bg-ink/5" onClick={() => setG({ ...g, members: g.members.filter((x) => x.id !== m.id) })}>
-                  ×
+                  <X size={20} />
                 </button>
               </span>
             ))}
@@ -130,19 +131,19 @@ export function Groups() {
         right={
           groups.length > 0 && (
             <Button variant="secondary" className="min-h-[40px] text-sm" onClick={() => setOpen(true)}>
-              + {t('groups.create')}
+              <Plus size={16} strokeWidth={3} /> {t('groups.create')}
             </Button>
           )
         }
       />
       {groups.length === 0 ? (
-        <Empty emoji="👥" title={t('groups.empty.title')} body={t('groups.empty.body')} action={<Button onClick={() => setOpen(true)}>{t('groups.create')}</Button>} />
+        <Empty icon={Users} title={t('groups.empty.title')} body={t('groups.empty.body')} action={<Button onClick={() => setOpen(true)}>{t('groups.create')}</Button>} />
       ) : (
         <div className="flex flex-col gap-2.5">
           {groups.map((g) => (
             <Link key={g.id} to={`/groups/${g.id}`} className="flex items-center gap-3 rounded-2xl border border-line bg-paper p-3.5 hover:border-ink">
-              <span className="grid h-12 w-12 place-items-center rounded-xl bg-[#D6F0E2] text-2xl dark:bg-[#1d4434]" aria-hidden>
-                {g.emoji}
+              <span className="grid h-12 w-12 place-items-center rounded-xl bg-[#D6F0E2] text-[#14653F] dark:bg-[#1d4434] dark:text-[#8BE0B4]" aria-hidden>
+                <GroupIcon icon={g.emoji} size={24} />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold">{g.name}</p>
@@ -214,7 +215,7 @@ function SessionSheet({ group, open, onClose }: { group: Group; open: boolean; o
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title={`${group.emoji} ${t('groups.newSession')}`}>
+    <Sheet open={open} onClose={onClose} title={t('groups.newSession')}>
       <div className="flex flex-col gap-4">
         <div>
           <span className="label">{t('groups.whoCame')}</span>
@@ -223,7 +224,7 @@ function SessionSheet({ group, open, onClose }: { group: Group; open: boolean; o
               const on = came.includes(m.id)
               return (
                 <Chip key={m.id} active={on} onClick={() => setCame(on ? came.filter((x) => x !== m.id) : [...came, m.id])}>
-                  {on ? '✓ ' : ''}
+                  {on && <Check size={14} strokeWidth={3} />}
                   {m.name}
                 </Chip>
               )
@@ -287,7 +288,7 @@ export function GroupDetail() {
     return (
       <div>
         <TopBar title="" back="/groups" />
-        <Empty emoji="🔍" title={t('detail.notFound')} body="" action={<LinkButton to="/groups">{t('groups.title')}</LinkButton>} />
+        <Empty icon={SearchX} title={t('detail.notFound')} body="" action={<LinkButton to="/groups">{t('groups.title')}</LinkButton>} />
       </div>
     )
   }
@@ -295,11 +296,11 @@ export function GroupDetail() {
   return (
     <div>
       <TopBar
-        title={`${group.emoji} ${group.name}`}
+        title={group.name}
         back="/groups"
         right={
           <Button variant="ghost" className="min-h-[40px] text-sm" onClick={() => setEditOpen(true)}>
-            ✏️ {t('detail.edit')}
+            <Pencil size={16} /> {t('detail.edit')}
           </Button>
         }
       />
@@ -315,11 +316,11 @@ export function GroupDetail() {
       <div className="mb-6 flex flex-col gap-3">
         {group.template && (
           <Button block onClick={() => setSessionOpen(true)} className="min-h-[56px]">
-            {group.emoji} {t('groups.newSession')} — {fmtRM(Math.round(group.template.pricePerHourSen * group.template.hours))}
+            <GroupIcon icon={group.emoji} /> {t('groups.newSession')} — {fmtRM(Math.round(group.template.pricePerHourSen * group.template.hours))}
           </Button>
         )}
         <Button variant="secondary" block onClick={() => nav(`/new?group=${group.id}`)}>
-          + {t('nav.new')}
+          <Plus size={18} /> {t('nav.new')}
         </Button>
       </div>
 

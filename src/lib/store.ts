@@ -26,6 +26,7 @@ export interface Group {
   emoji: string
   members: Person[]
   template?: GroupTemplate
+  demo?: boolean
 }
 
 export interface SavedSplit {
@@ -33,6 +34,8 @@ export interface SavedSplit {
   /** personId -> timestamp marked paid */
   paid: Record<string, number>
   createdAt: number
+  /** sample data loaded for judges */
+  demo?: boolean
 }
 
 export interface State {
@@ -124,6 +127,17 @@ export function createStore(storage: StorageLike | null) {
     },
     deleteGroup(id: string) {
       commit({ ...state, groups: state.groups.filter((g) => g.id !== id) })
+    },
+    loadDemo(demo: { groups: Group[]; splits: SavedSplit[] }) {
+      const keepS = state.splits.filter((s) => !s.demo)
+      const keepG = state.groups.filter((g) => !g.demo)
+      commit({ ...state, splits: [...demo.splits, ...keepS].sort((a, b) => b.split.date.localeCompare(a.split.date)), groups: [...keepG, ...demo.groups] })
+    },
+    clearDemo() {
+      commit({ ...state, splits: state.splits.filter((s) => !s.demo), groups: state.groups.filter((g) => !g.demo) })
+    },
+    hasDemo(): boolean {
+      return state.splits.some((s) => s.demo) || state.groups.some((g) => g.demo)
     },
     exportJson(): string {
       const { storageWarning: _w, ...persist } = state
