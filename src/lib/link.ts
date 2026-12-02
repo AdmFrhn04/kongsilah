@@ -5,7 +5,7 @@ export function encodeSplit(s: Split): string {
   return compressToEncodedURIComponent(JSON.stringify(s))
 }
 
-const MODES = ['equal', 'items', 'exact', 'shares']
+const MODES = ['equal', 'items', 'exact', 'shares', 'percent']
 const isStr = (x: unknown): x is string => typeof x === 'string'
 const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x)
 
@@ -24,6 +24,8 @@ export function decodeSplit(data: string): Split | null {
     if (!isNum(s.amountSen) || !s.charges || !isNum(s.charges.servicePct) || !isNum(s.charges.sstPct) || !isNum(s.charges.discountSen))
       return null
     if (typeof s.exact !== 'object' || typeof s.weights !== 'object' || !s.exact || !s.weights) return null
+    if (s.percent !== undefined && (typeof s.percent !== 'object' || !s.percent)) return null
+    if (s.dueDate !== undefined && !isStr(s.dueDate)) return null
     return s
   } catch {
     return null

@@ -1,5 +1,5 @@
 export type Category = 'food' | 'court' | 'shopping' | 'trip' | 'bills' | 'other'
-export type SplitMode = 'equal' | 'items' | 'exact' | 'shares'
+export type SplitMode = 'equal' | 'items' | 'exact' | 'shares' | 'percent'
 
 export interface Person {
   id: string
@@ -41,9 +41,13 @@ export interface Split {
   items: Item[]
   exact: Record<string, number>
   weights: Record<string, number>
+  /** percent mode: personId -> % of the bill */
+  percent?: Record<string, number>
   charges: Charges
   groupId?: string
   note?: string
+  /** optional ISO date friends should pay by */
+  dueDate?: string
 }
 
 export interface PersonShare {

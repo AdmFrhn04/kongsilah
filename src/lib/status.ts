@@ -36,3 +36,10 @@ export function splitStatus(s: SavedSplit): SplitStatus {
     done: paidCount === debtors.length,
   }
 }
+
+/** True once the whole due day has passed (local time). */
+export function isOverdue(dueDate: string | undefined, now: Date = new Date()): boolean {
+  if (!dueDate) return false
+  const end = new Date(dueDate + 'T23:59:59')
+  return !isNaN(end.getTime()) && now.getTime() > end.getTime()
+}

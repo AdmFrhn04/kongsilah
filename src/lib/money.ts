@@ -52,6 +52,10 @@ export function computeBreakdown(s: Split): Breakdown {
     subtotal = Math.max(0, s.amountSen)
     const weights = ids.map((id) => (s.mode === 'equal' ? 1 : s.weights[id] ?? 1))
     allocate(subtotal, weights).forEach((v, i) => (per[ids[i]].baseSen = v))
+  } else if (s.mode === 'percent') {
+    subtotal = Math.max(0, s.amountSen)
+    const pct = ids.map((id) => Math.max(0, s.percent?.[id] ?? 0))
+    allocate(subtotal, pct).forEach((v, i) => (per[ids[i]].baseSen = v))
   } else if (s.mode === 'exact') {
     ids.forEach((id) => {
       const v = Math.max(0, s.exact[id] ?? 0)
@@ -94,6 +98,12 @@ export function validateSplit(s: Split): string[] {
     if (s.items.some((i) => i.sharedBy.length === 0)) errs.push('err.itemNobody')
     if (s.items.some((i) => i.priceSen <= 0)) errs.push('err.itemPrice')
   }
+  if (s.mode === 'percent' && Math.abs(percentTotal(s) - 100) > 0.01) errs.push('err.pctSum')
   if (s.people.length > 0 && computeBreakdown(s).totalSen <= 0) errs.push('err.zero')
   return errs
+}
+
+/** Sum of the percentages entered for people still in the split. */
+export function percentTotal(s: Split): number {
+  return s.people.reduce((a, p) => a + Math.max(0, s.percent?.[p.id] ?? 0), 0)
 }
