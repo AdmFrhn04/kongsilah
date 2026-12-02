@@ -165,7 +165,8 @@ export function Stats() {
       total += b.totalSen
       people += s.split.people.length - 1
       outstanding += splitStatus(s).outstandingSen
-      const myId = s.split.people.find((p) => p.name.trim().toLowerCase() === me)?.id
+      // no profile name yet: assume this phone's owner is the payer
+      const myId = s.split.people.find((p) => p.name.trim().toLowerCase() === me)?.id ?? (profile.name ? undefined : s.split.payerId)
       if (myId) mine += b.perPerson[myId]?.totalSen ?? 0
       byCat[s.split.category] = (byCat[s.split.category] ?? 0) + b.totalSen
       if (s.split.groupId) {

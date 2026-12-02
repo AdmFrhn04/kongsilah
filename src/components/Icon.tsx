@@ -34,9 +34,9 @@ export function Shuttlecock(props: LucideProps) {
       aria-hidden
       {...(rest as object)}
     >
-      <path d="M9.5 14.5 4 3.5c3-1.2 5.5-1 8 0s5 1.2 8 0l-5.5 11" />
-      <path d="M8 6l1.6 8.5M16 6l-1.6 8.5M12 4v10.5" />
-      <path d="M9.5 14.5h5v2a2.5 2.5 0 0 1-5 0z" />
+      <path d="M5 3.5h14l-4.2 10.5H9.2z" />
+      <path d="M9.6 3.5l1.2 10.5M14.4 3.5l-1.2 10.5M6.5 7.5h11" />
+      <path d="M9 14h6v2.2a3 3 0 0 1-6 0z" fill="currentColor" />
     </svg>
   )
 }
