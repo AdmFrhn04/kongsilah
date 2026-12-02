@@ -1,0 +1,36 @@
+KongsiLah - how to run on your laptop (Windows)
+================================================
+
+Live app (no setup needed): https://admfrhn04.github.io/kongsilah/
+GitHub repo:                https://github.com/AdmFrhn04/kongsilah
+
+You only need the steps below if you want to edit the code.
+
+1) Install once (then restart your laptop):
+   - Node.js LTS:  https://nodejs.org
+   - Git:          https://git-scm.com/download/win
+   - VS Code (optional, to edit code): https://code.visualstudio.com
+
+2) Unzip kongsilah.zip (right-click > Extract All).
+   Open the extracted folder - you should see package.json, src, public, etc.
+
+3) Open a terminal in that folder:
+   - In File Explorer, click the address bar, type  cmd  and press Enter.
+
+4) Run these commands one at a time:
+      npm install
+      npm run dev
+
+5) Ctrl+click the link it shows:  http://localhost:5173/
+   Keep the terminal open while using it. Press Ctrl+C to stop.
+
+Other useful commands:
+      npm test          run the 38 automated tests
+      npm run build     make the production build (into the dist folder)
+
+To push your changes to GitHub (ask Adam to add you as a collaborator first):
+      git add -A
+      git commit -m "describe your change"
+      git pull
+      git push
+Every push to main automatically updates the live site in about 1 minute.

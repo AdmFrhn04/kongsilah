@@ -231,7 +231,7 @@ const ms = {
   'settings.saved': 'Disimpan',
   'settings.save': 'Simpan profil',
   'settings.storage': 'Telefon ini tak benarkan simpanan (mod peribadi?). Data akan hilang bila tab ditutup.',
-  'settings.about': 'KongsiLah dibina oleh Team GB (UniKL) untuk ILMUcode: Jom Bina 2026.',
+  'settings.about': 'Developed by Team GB for ILMUCode : Jom Bina Hackathon 2026',
 
   'common.cancel': 'Batal',
   'common.close': 'Tutup',
@@ -462,7 +462,7 @@ const en: Record<Key, string> = {
   'settings.saved': 'Saved',
   'settings.save': 'Save profile',
   'settings.storage': "This phone doesn't allow storage (private mode?). Data is lost when the tab closes.",
-  'settings.about': 'KongsiLah was built by Team GB (UniKL) for ILMUcode: Jom Bina 2026.',
+  'settings.about': 'Developed by Team GB for ILMUCode : Jom Bina Hackathon 2026',
   'common.cancel': 'Cancel',
   'common.close': 'Close',
   'common.done': 'Done',
