@@ -2,8 +2,6 @@
 
 **Split any bill with friends: one link, everyone pays their own share.**
 
-Built by **Team GB (UniKL)** for **ILMUcode: Jom Bina 2026**.
-
 ## Who it's for
 
 **Irham**, our friend, is always the one who pays first: mamak after class, the weekly badminton court, house groceries. Then he spends ages working out who owes what and chasing everyone in the WhatsApp group.
