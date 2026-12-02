@@ -25,6 +25,7 @@
   color-scheme: dark;
 }
 
+html { background: rgb(var(--base)); }
 html, body, #root { min-height: 100%; }
 body {
   @apply bg-base text-ink font-sans antialiased;

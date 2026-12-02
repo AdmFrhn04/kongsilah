@@ -4,7 +4,7 @@ import { useT } from '../i18n'
 import { computeBreakdown, fmtRM, validateSplit } from '../lib/money'
 import { parseReceipt } from '../lib/receipt'
 import { store, uid, useStore, type Profile } from '../lib/store'
-import { todayISO } from '../lib/dates'
+import { formatDate, todayISO } from '../lib/dates'
 import { CATEGORIES, type Category, type Item, type Person, type Split, type SplitMode } from '../lib/types'
 import { Avatar, Button, CAT_EMOJI, CAT_TINT, Chip, TopBar, toast } from '../components/ui'
 import { MoneyInput } from '../components/MoneyInput'
@@ -41,7 +41,7 @@ function blankSplit(profile: Profile, meId: string): Split {
 
 export function NewSplit() {
   const { profile, splits, groups } = useStore()
-  const { t } = useT()
+  const { t, lang } = useT()
   const nav = useNavigate()
   const [params] = useSearchParams()
   const editId = params.get('edit')
@@ -419,9 +419,8 @@ export function NewSplit() {
               {CAT_EMOJI[final.category]}
             </div>
             <div className="mt-1 font-sans text-lg font-extrabold">{final.title}</div>
-            <div className="text-sm text-muted">
-              {final.date} · 💳 {final.payerName}
-            </div>
+            <div className="text-sm text-muted">{formatDate(final.date, lang)}</div>
+            <div className="text-sm text-muted">💳 {final.payerName}</div>
           </div>
           <Rule />
           {final.people.map((p) => (
