@@ -47,3 +47,10 @@ export function reminderMessage(s: Split, p: Person, amountSen: number, url: str
     ? `Hai ${p.name} 👋 peringatan mesra untuk "${s.title}" — bahagian kau ${fmtRM(amountSen)}. Bayar & tekan "Dah bayar" kat sini ya, terima kasih! 🙏\n${url}`
     : `Hi ${p.name} 👋 friendly reminder for "${s.title}" — your share is ${fmtRM(amountSen)}. Pay & tap "I've paid" here, thanks! 🙏\n${url}`
 }
+
+export function groupReminderMessage(s: Split, owed: { name: string; sen: number }[], url: string, lang: Lang): string {
+  const lines = owed.map((o) => `• ${o.name}: ${fmtRM(o.sen)}`).join('\n')
+  return lang === 'ms'
+    ? `👋 Peringatan mesra untuk "${s.title}". Yang belum bayar:\n${lines}\n\nBayar & tekan "Dah bayar" kat sini ya, terima kasih! 🙏\n${url}`
+    : `👋 Friendly reminder for "${s.title}". Still unpaid:\n${lines}\n\nPay & tap "I've paid" here, thanks! 🙏\n${url}`
+}

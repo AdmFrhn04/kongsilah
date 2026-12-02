@@ -1,0 +1,76 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --base: 230 242 238;   /* kopitiam-tile mint */
+  --paper: 255 255 255;
+  --ink: 28 43 74;       /* ballpoint ink */
+  --muted: 92 108 130;
+  --line: 205 222 216;
+  --pandan: 31 138 91;
+  --sambal: 214 69 59;
+  --kunyit: 245 197 24;
+  color-scheme: light;
+}
+.dark {
+  --base: 16 26 44;
+  --paper: 27 40 64;
+  --ink: 232 238 246;
+  --muted: 150 166 190;
+  --line: 47 63 92;
+  --pandan: 67 190 133;
+  --sambal: 240 110 100;
+  --kunyit: 245 197 24;
+  color-scheme: dark;
+}
+
+html, body, #root { min-height: 100%; }
+body {
+  @apply bg-base text-ink font-sans antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible { outline: 3px solid rgb(var(--kunyit)); outline-offset: 2px; border-radius: 8px; }
+
+@layer components {
+  .field {
+    @apply w-full rounded-xl border border-line bg-paper px-4 py-3 text-base text-ink placeholder:text-muted/70
+           focus:border-ink focus:outline-none;
+  }
+  .label { @apply mb-1.5 block text-sm font-semibold text-ink; }
+  .hint { @apply text-sm text-muted; }
+  .section { @apply rounded-2xl border border-line bg-paper p-4; }
+}
+
+/* The receipt slip: zigzag torn edges top and bottom */
+.receipt {
+  --tooth: 10px;
+  background: rgb(var(--paper));
+  -webkit-mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--tooth) * 2) var(--tooth) repeat-x,
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(var(--tooth) * 2) var(--tooth) repeat-x,
+    linear-gradient(#000 0 0) center / 100% calc(100% - var(--tooth) * 2 + 1px) no-repeat;
+          mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--tooth) * 2) var(--tooth) repeat-x,
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(var(--tooth) * 2) var(--tooth) repeat-x,
+    linear-gradient(#000 0 0) center / 100% calc(100% - var(--tooth) * 2 + 1px) no-repeat;
+  filter: drop-shadow(0 1px 0 rgb(var(--line)));
+}
+.receipt-rule { border-top: 2px dashed rgb(var(--line)); }
+
+/* receipt "prints" downward when a friend picks their name */
+@keyframes print {
+  from { clip-path: inset(0 0 100% 0); transform: translateY(-12px); }
+  to   { clip-path: inset(0 0 0 0); transform: translateY(0); }
+}
+.printing { animation: print 700ms cubic-bezier(.2,.8,.2,1) both; }
+
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.sheet-up { animation: sheet-up 220ms ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .printing, .sheet-up { animation: none; }
+}
+
+.pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
